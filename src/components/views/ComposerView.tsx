@@ -131,7 +131,7 @@ export default function ComposerView() {
 
           {/* Media & Schedule */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-             <div className="space-y-2">
+             <div className="space-y-4">
                 <label className="text-zinc-500 text-[10px] uppercase tracking-widest font-bold flex items-center gap-1">
                    <ImageIcon className="w-3 h-3" /> Visual Asset URL
                 </label>
@@ -142,8 +142,25 @@ export default function ComposerView() {
                   className="w-full bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2.5 text-sm"
                   placeholder="https://images.unsplash..."
                 />
+                <AnimatePresence>
+                  {mediaUrl && (
+                    <motion.div 
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 120 }}
+                      exit={{ opacity: 0, height: 0 }}
+                      className="rounded-xl overflow-hidden border border-zinc-800 bg-zinc-950"
+                    >
+                      <img 
+                        src={mediaUrl} 
+                        className="w-full h-full object-cover" 
+                        alt="Preview" 
+                        onError={(e) => { (e.target as any).src = 'https://placehold.co/600x400/18181b/3b82f6?text=Invalid+Image+URL'; }}
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
              </div>
-             <div className="space-y-2">
+             <div className="space-y-4">
                 <label className="text-zinc-500 text-[10px] uppercase tracking-widest font-bold flex items-center gap-1">
                    <Calendar className="w-3 h-3" /> Release Window
                 </label>

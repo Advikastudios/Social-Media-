@@ -91,16 +91,19 @@ export const PostService = {
       if (!auth.currentUser) return [];
       const q = query(
         collection(db, path),
-        where('userId', '==', auth.currentUser.uid),
-        orderBy('createdAt', 'desc')
+        where('userId', '==', auth.currentUser.uid)
       );
       const snapshot = await getDocs(q);
-      return snapshot.docs.map(doc => ({ 
+      const posts = snapshot.docs.map(doc => ({ 
         id: doc.id, 
         ...doc.data(),
         scheduledAt: doc.data().scheduledAt?.toDate(),
         publishedAt: doc.data().publishedAt?.toDate(),
+        createdAt: doc.data().createdAt?.toDate() || new Date(),
       } as Post));
+      
+      // Sort client-side to avoid needing a composite index
+      return posts.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
     } catch (error) {
       handleFirestoreError(error, OperationType.LIST, path);
       return [];

@@ -35,7 +35,11 @@ export async function suggestContent(topic: string): Promise<PostSuggestion> {
       }
     });
 
-    return JSON.parse(response.text || '{}') as PostSuggestion;
+    const text = response.text || '{}';
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
+    const cleanedJson = jsonMatch ? jsonMatch[0] : text;
+    
+    return JSON.parse(cleanedJson) as PostSuggestion;
   } catch (error) {
     console.error("Gemini Suggestion Error:", error);
     throw error;

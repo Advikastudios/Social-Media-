@@ -22,10 +22,10 @@ export default function HomeView({ onNavigate }: { onNavigate: (view: string) =>
   }, []);
 
   const stats = [
-    { label: 'Total Reach', value: '1.2M', trend: '+12.5%', icon: Users, color: 'text-blue-500' },
-    { label: 'Impressions', value: '45.8k', trend: '+8.2%', icon: Eye, color: 'text-purple-500' },
-    { label: 'Clicks', value: '1,284', trend: '+24.1%', icon: MousePointer2, color: 'text-emerald-500' },
-    { label: 'Engagement', value: '4.2%', trend: '+1.4%', icon: TrendingUp, color: 'text-orange-500' },
+    { label: 'Deployed Artifacts', value: posts.filter(p => p.status === 'published').length.toString(), trend: '+0%', icon: Users, color: 'text-blue-500' },
+    { label: 'Scheduled', value: posts.filter(p => p.status === 'scheduled').length.toString(), trend: 'Active', icon: Eye, color: 'text-purple-500' },
+    { label: 'Draft Designs', value: posts.filter(p => p.status === 'draft').length.toString(), trend: 'Pending', icon: MousePointer2, color: 'text-emerald-500' },
+    { label: 'System Health', value: '100%', trend: 'Nominal', icon: TrendingUp, color: 'text-orange-500' },
   ];
 
   return (
