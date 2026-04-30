@@ -1,0 +1,78 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Common Helpers
+    function isSignedIn() { return request.auth != null; }
+    function isOwner(userId) { return isSignedIn() && request.auth.uid == userId; }
+    function isValidId(id) { return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); }
+    function incoming() { return request.resource.data; }
+    function existing() { return resource.data; }
+
+    // User Profile Rules
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && isValidUser(incoming()) 
+                     && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL']);
+      
+      function isValidUser(data) {
+        return data.keys().hasAll(['email', 'createdAt'])
+          && data.email is string && data.email.size() <= 256
+          && data.createdAt == request.time;
+      }
+    }
+
+    // Channels Rules
+    match /channels/{channelId} {
+      allow list, get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid && isValidChannel(incoming());
+      allow update: if isSignedIn() && existing().userId == request.auth.uid && incoming().userId == request.auth.uid 
+                     && isValidChannel(incoming())
+                     && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt', 'accessToken']);
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+
+      function isValidChannel(data) {
+        return data.keys().hasAll(['userId', 'platform', 'accountName', 'status'])
+          && data.userId == request.auth.uid
+          && data.platform in ['meta', 'tiktok', 'linkedin', 'youtube']
+          && data.status in ['connected', 'disconnected', 'expired']
+          && data.accountName is string && data.accountName.size() <= 100;
+      }
+    }
+
+    // Posts Rules
+    match /posts/{postId} {
+      allow list, get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid && isValidPost(incoming());
+      allow update: if isSignedIn() && existing().userId == request.auth.uid && incoming().userId == request.auth.uid
+                     && isValidPost(incoming())
+                     && (
+                        // Draft Edit
+                        (existing().status == 'draft' && incoming().diff(existing()).affectedKeys().hasAny(['content', 'platforms', 'scheduledAt', 'mediaUrls', 'status', 'updatedAt'])) ||
+                        // Analytics Update (System/Simulated)
+                        (incoming().diff(existing()).affectedKeys().hasOnly(['analytics', 'updatedAt', 'publishedAt', 'status']))
+                     );
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid && existing().status == 'draft';
+
+      function isValidPost(data) {
+        return data.keys().hasAll(['userId', 'content', 'platforms', 'status', 'createdAt'])
+          && data.userId == request.auth.uid
+          && data.content is string && data.content.size() <= 5000
+          && data.status in ['draft', 'scheduled', 'published', 'failed']
+          && data.createdAt == (resource == null ? request.time : existing().createdAt);
+      }
+    }
+
+    // Analytics Rules
+    match /analytics/{snapshotId} {
+      allow list, get: if isSignedIn() && resource.data.userId == request.auth.uid;
+      // Analytics usually written by backend/scheduled jobs, but for this app we might simulate it
+      allow create, update: if isSignedIn() && incoming().userId == request.auth.uid;
+    }
+  }
+}
